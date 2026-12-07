@@ -1,0 +1,41 @@
+services:
+  mongo:
+    # Atlas Local = MongoDB with $vectorSearch support (plain Community image has none)
+    image: mongodb/mongodb-atlas-local:latest
+    container_name: helpdesk-mongo
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: helpdesk-ollama
+    ports: ["11434:11434"]
+    volumes: [ollama-data:/root/.ollama]
+    # NVIDIA GPU? Uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # One-shot job: pulls the models, then exits.
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: helpdesk-ollama-init
+    depends_on: [ollama]
+    environment:
+      - OLLAMA_HOST=ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until ollama list >/dev/null 2>&1; do echo "waiting for ollama..."; sleep 2; done
+        ollama pull llama3.1:8b
+        ollama pull nomic-embed-text
+        echo "models ready"
+    restart: "no"
+
+volumes:
+  mongo-data:
+  ollama-data:

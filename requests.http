@@ -1,0 +1,76 @@
+### Variables
+@host = http://localhost:8080
+
+### Health (no auth)
+GET {{host}}/actuator/health
+
+### 1. Chat (RAG from the knowledge base) as john
+POST {{host}}/api/chat
+Authorization: Basic am9obkBhY21lLmNvbTpwYXNzd29yZA==
+Content-Type: application/json
+
+{
+  "message": "My VPN says authentication failed. What should I do?",
+  "conversationId": "demo-1"
+}
+
+### 2. Follow-up in the same conversation (memory)
+POST {{host}}/api/chat
+Authorization: Basic am9obkBhY21lLmNvbTpwYXNzd29yZA==
+Content-Type: application/json
+
+{
+  "message": "I tried that and it still fails. Please raise a ticket.",
+  "conversationId": "demo-1"
+}
+
+### 3. Create a ticket directly (AI triage runs asynchronously)
+POST {{host}}/api/tickets
+Authorization: Basic am9obkBhY21lLmNvbTpwYXNzd29yZA==
+Content-Type: application/json
+
+{
+  "title": "Whole floor has no Wi-Fi",
+  "description": "Nobody on floor 3 can connect to Acme-Corp since 9am. About 40 people affected."
+}
+
+### 4. My tickets (watch status flip from NEW to TRIAGED)
+GET {{host}}/api/tickets/mine
+Authorization: Basic am9obkBhY21lLmNvbTpwYXNzd29yZA==
+
+### 5. Agent: list all tickets (AGENT/ADMIN only)
+GET {{host}}/api/tickets?status=TRIAGED&size=20
+Authorization: Basic YWdlbnRAYWNtZS5jb206cGFzc3dvcmQ=
+
+### 6. Agent: update a ticket status (replace TICKET_ID)
+PATCH {{host}}/api/tickets/TICKET_ID/status
+Authorization: Basic YWdlbnRAYWNtZS5jb206cGFzc3dvcmQ=
+Content-Type: application/json
+
+{ "status": "IN_PROGRESS" }
+
+### 7. Admin: add a knowledge-base article
+POST {{host}}/api/kb
+Authorization: Basic YWRtaW5AYWNtZS5jb206cGFzc3dvcmQ=
+Content-Type: application/json
+
+{
+  "title": "Teams audio not working",
+  "category": "SOFTWARE",
+  "content": "1. In Teams open Settings > Devices and pick the correct microphone and speaker. 2. Fully quit and restart Teams. 3. Check the OS privacy settings allow Teams to use the microphone."
+}
+
+### 8. Admin: test retrieval quality
+GET {{host}}/api/kb/search?q=cannot connect to vpn&topK=4
+Authorization: Basic YWRtaW5AYWNtZS5jb206cGFzc3dvcmQ=
+
+### 9. Streaming chat (SSE)
+POST {{host}}/api/chat/stream
+Authorization: Basic am9obkBhY21lLmNvbTpwYXNzd29yZA==
+Content-Type: application/json
+Accept: text/event-stream
+
+{
+  "message": "Outlook is stuck in the outbox",
+  "conversationId": "demo-stream-1"
+}

@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: helpdesk-ai
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/helpdesk?directConnection=true
+  http:
+    client:
+      connect-timeout: 5s
+      read-timeout: 180s          # local models can be slow on CPU
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      init:
+        pull-model-strategy: when_missing
+        timeout: 20m
+      chat:
+        options:
+          model: llama3.1:8b      # must support tool calling (qwen2.5:7b also works)
+          temperature: 0.2
+          num-ctx: 8192
+      embedding:
+        options:
+          model: nomic-embed-text # 768 dimensions
+    vectorstore:
+      mongodb:
+        collection-name: kb_vectors
+        path-name: embedding
+        index-name: kb_vector_index
+        initialize-schema: true
+        metadata-fields-to-filter: category
+
+helpdesk:
+  triage:
+    min-confidence: 0.5
+  kb:
+    seed-on-startup: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.acme.helpdesk: INFO
